@@ -1,0 +1,47 @@
+# Virtual environments
+.venv/
+venv/
+
+# Version control / CI
+.git/
+.gitignore
+.github/
+.dockerignore
+
+# Docs and packaging metadata not needed at runtime
+# (README.md is required by pyproject.toml's `readme` field at build time;
+#  LICENSE is embedded in the built wheel via pyproject `license-files`.)
+CHANGELOG.md
+CONTRIBUTING.md
+SECURITY.md
+docker-compose.yml
+systemd/
+tools/
+
+# Tests and tooling caches
+tests/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+
+# Python bytecode
+__pycache__/
+*.pyc
+
+# Editor / OS artifacts
+*.swp
+*.swo
+*.sw?
+*~
+.DS_Store
+.idea/
+.vscode/
+
+# Secrets and local state (never bake into an image)
+.env
+.env.*
+config.yaml
+config.yml
+data/
+*.state

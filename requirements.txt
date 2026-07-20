@@ -1,0 +1,13 @@
+# Direct runtime dependencies (human-maintained top-level pins).
+# The supported version *ranges* live in pyproject.toml. These exact pins are
+# the source for the fully-resolved, hash-locked `requirements.lock` that the
+# Docker image installs with `pip install --require-hashes`.
+#
+# After editing this file, regenerate the lock:
+#   pip-compile --generate-hashes --allow-unsafe --strip-extras \
+#     --output-file=requirements.lock requirements.txt
+HAP-python==5.0.0
+visonicalarm==3.12.0
+PyYAML==6.0.3
+requests==2.34.2
+idna==3.18

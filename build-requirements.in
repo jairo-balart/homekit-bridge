@@ -1,0 +1,7 @@
+# Build backend, pinned and hash-locked for reproducible Docker builds.
+# setuptools>=77 for PEP 639 license metadata (SPDX ``license``/``license-files``).
+# Regenerate with:
+#   pip-compile --generate-hashes --allow-unsafe --strip-extras \
+#     --output-file=build-requirements.lock build-requirements.in
+setuptools>=77
+wheel

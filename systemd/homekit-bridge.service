@@ -1,0 +1,90 @@
+# systemd service for homekit-bridge.
+#
+# Installation:
+#   1. Adjust User/Group, WorkingDirectory and ExecStart to your install path.
+#      Keep the install under a system path such as /opt: ProtectHome=true below
+#      makes /home (and /root) inaccessible, so a checkout under a home directory
+#      would fail to start unless you also relax ProtectHome.
+#   2. Store secrets in a root-owned, chmod 600 env file (see EnvironmentFile).
+#   3. Install and enable:
+#        sudo cp systemd/homekit-bridge.service /etc/systemd/system/
+#        sudo systemctl daemon-reload
+#        sudo systemctl enable --now homekit-bridge
+#
+# The hardening options below assume the service only needs to write to its
+# own data directory (HomeKit pairing state). Adjust ReadWritePaths if you
+# relocate persist_file.
+
+[Unit]
+Description=homekit-bridge (HomeKit bridge in Python)
+Documentation=https://github.com/jairo-balart/homekit-bridge
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+
+# Run as a dedicated unprivileged account (create with `useradd --system`).
+User=hbridge
+Group=hbridge
+
+WorkingDirectory=/opt/homekit-bridge
+ExecStart=/opt/homekit-bridge/.venv/bin/python -m hbridge config.yaml
+
+# Secrets live in a protected file (chmod 600), not in this unit.
+#   /opt/homekit-bridge/.env  ->  VISONIC_EMAIL=... etc.
+EnvironmentFile=-/opt/homekit-bridge/.env
+
+Restart=on-failure
+RestartSec=10
+# Exit code 2 is only returned for unrecoverable config/build errors (a bad
+# config file, an invalid PIN, a plugin that fails to construct). Restarting
+# cannot fix those, so don't loop -- stop and surface the failure. Recoverable
+# errors such as a port already in use return exit 1 and are still retried.
+RestartPreventExitStatus=2
+
+# --- Sandboxing / hardening -------------------------------------------------
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+ProtectProc=invisible
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+CapabilityBoundingSet=
+AmbientCapabilities=
+UMask=0077
+
+# Only the data directory (pairing state) needs to be writable. It must exist
+# and be owned by the service user, e.g.:
+#   sudo install -d -o hbridge -g hbridge -m 0700 /opt/homekit-bridge/data
+# This matches the default `persist_file: data/accessory.state` (resolved
+# relative to WorkingDirectory).
+ReadWritePaths=/opt/homekit-bridge/data
+
+# Alternative: instead of ReadWritePaths above, let systemd create and own a
+# managed state directory (/var/lib/homekit-bridge, mode 0700) and point
+# persist_file at it:
+#   persist_file: /var/lib/homekit-bridge/accessory.state
+# Then replace the ReadWritePaths line above with the two lines below.
+#StateDirectory=homekit-bridge
+#StateDirectoryMode=0700
+
+# HomeKit/HAP and mDNS need IPv4/IPv6; multicast requires AF_NETLINK on Linux.
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,62 @@
+services:
+  homekit-bridge:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: homekit-bridge:latest
+    container_name: homekit-bridge
+
+    # ESSENTIAL for HomeKit: mDNS/Bonjour discovery only works with host
+    # networking. On Docker's default 'bridge' network the iPhone will NOT
+    # discover the bridge.
+    network_mode: host
+
+    # Secrets (VISONIC_EMAIL / VISONIC_PASSWORD / VISONIC_USER_CODE).
+    env_file:
+      - .env
+
+    environment:
+      # Default to UTC; override by setting TZ in .env or the shell environment.
+      - TZ=${TZ:-UTC}
+      # Must match the 'port' set in config.yaml (default 51826).
+      - HB_HEALTHCHECK_PORT=51826
+
+    volumes:
+      # Configuration (read-only).
+      - ./config.yaml:/app/config.yaml:ro
+      # HomeKit pairing state: must persist across restarts and be writable.
+      # A *named* volume is used (not a host bind mount) so it inherits the
+      # image's /app/data ownership (uid/gid 10001); a bind-mounted host dir
+      # would be created root-owned and the non-root process could not write it.
+      - hbridge-data:/app/data
+
+    # --- Hardening ---------------------------------------------------------
+    # Immutable root filesystem; only the data volume and /tmp are writable.
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+    healthcheck:
+      test: ["CMD", "python", "-m", "hbridge.healthcheck"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+
+    restart: unless-stopped
+
+    # Bound log growth so a chatty reconnect loop can't fill the disk.
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  # HomeKit pairing state (accessory.state). Named volume so it inherits the
+  # image's non-root ownership and survives container recreation.
+  hbridge-data:

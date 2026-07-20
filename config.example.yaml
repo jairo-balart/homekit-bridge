@@ -1,0 +1,57 @@
+# =====================================================================
+#  homekit-bridge configuration (Homebridge-style, in Python)
+#  Copy this file to  config.yaml  and fill in your details.
+#
+#  Any value can be read from an environment variable using the
+#  ${VARIABLE_NAME} syntax. Useful to avoid writing secrets to disk.
+# =====================================================================
+
+bridge:
+  name: PyBridge            # Name shown in the Home app
+  # HomeKit pairing PIN (format XXX-XX-XXX). Avoid trivial codes such as
+  # 000-00-000 or 123-45-678 (they are rejected). Provide your own via the
+  # ${HK_PIN} environment variable (see .env.example); there is deliberately no
+  # built-in default, so the pairing secret is never a value published in this
+  # repository. Generate a guaranteed-valid one with:  hbridge --gen-pin
+  pin: "${HK_PIN}"
+  port: 51826               # Accessory port (any free one)
+  persist_file: "data/accessory.state"   # Pairing state (do not delete)
+
+platforms:
+  # -------------------------------------------------------------------
+  #  Visonic PowerMaster alarm (via Visonic-GO / BWA cloud API)
+  # -------------------------------------------------------------------
+  - platform: visonic_alarm
+    name: "Alarm"                        # Accessory name in HomeKit
+
+    # --- Cloud connection ---
+    hostname: "visonic.tycomonitor.com"  # Visonic-GO (self-monitoring)
+    app_id: "REPLACE-WITH-A-UNIQUE-UUID"  # Generate: python -c "import uuid; print(uuid.uuid4())"
+    rest_version: null                   # null = auto-detect (recommended)
+
+    # --- Credentials (same as the mobile app) ---
+    panel_serial: "123ABC"               # Panel serial (hex)
+    user_email: "${VISONIC_EMAIL}"
+    user_password: "${VISONIC_PASSWORD}"
+    user_code: "${VISONIC_USER_CODE}"    # Panel MASTER CODE
+
+    # --- Behavior ---
+    partition: -1            # -1 = single-partition panel; on a multi-partition
+                             #      panel set a specific partition id instead
+                             #      (with -1 a command would act on ALL areas).
+    poll_interval: 15        # Seconds between state polls (minimum 5)
+    night_arm: "home"        # What HomeKit "Night" mode does: home | away
+
+    # Optional: panel state/status tokens that mean "alarm triggered". These
+    # vary by firmware; override only if a real alarm is not shown as
+    # "Triggered" in HomeKit. Values are matched case-insensitively.
+    # triggered_states: ["ALARM", "TRIGGERED", "SIREN", "PANIC"]
+
+    # Optional: process-status tokens that mark an arm/disarm command as
+    # settled. The defaults below are best-effort guesses (the cloud reports
+    # these tokens as opaque strings with no documented set of values); override
+    # only if your firmware reports a different terminal token (otherwise a
+    # command the panel actually executed would appear unconfirmed). Matched
+    # case-insensitively. The success and failure lists must not share a token.
+    # process_success_states: ["succeeded", "success", "completed", "done"]
+    # process_failure_states: ["failed", "error", "rejected", "timeout"]
