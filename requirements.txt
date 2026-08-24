@@ -10,4 +10,4 @@ HAP-python==5.0.0
 visonicalarm==3.12.0
 PyYAML==6.0.3
 requests==2.34.2
-idna==3.18
+idna==3.19
